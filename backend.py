@@ -183,7 +183,11 @@ def AIAnalysis(Client, BatchData, Retries = 3, RateLimitRetry = 5):
 
 
 def batchRows(sheet: pd.DataFrame, batchSize = 10):
-    client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+    apiKey = os.getenv("GROQ_API_KEY", "").strip()
+    if not apiKey:
+        raise SheetError("Missing Groq API Key. Please enter your key in the sidebar or add it to your .env file.")
+    client = Groq(api_key=apiKey)
+    
     AllBatches = []
 
     for batch in range (0, len(sheet), batchSize):

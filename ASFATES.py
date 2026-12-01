@@ -3,15 +3,24 @@ import plotly.express as px
 import pandas as pd
 import backend
 import pdfExport
+import time
 
+
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 st.set_page_config(
     page_title="ASFATES - Student Feedback Analysis",
     page_icon="📊",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="collapsed" if os.getenv("GROQ_API_KEY") else "expanded"
 )
 st.title("ASFATES: Dashboard")
+
+
 
 
 st.write(f"""
@@ -23,7 +32,25 @@ To use:
 Select Columns that have the sentiments/feedback of the Spreadsheet.
 
 Ensure that the chosen column is only feedbacks, refrain from selecting other columns that is not feedback related as it wastes tokens.
+
+You can only place 1 spreadsheet and 1 column select at a time (feedback column).
 """)
+
+if "groq_api_key" not in st.session_state:
+    st.session_state.groq_api_key = os.getenv("GROQ_API_KEY", "")
+
+with st.sidebar:
+    st.header("API Configuration")
+    apiKeyInput = st.text_input(
+        "Groq API Key",
+        value=os.getenv("GROQ_API_KEY", ""),
+        type="password",
+        help="Auto-loaded from .env if included. Get a free key at console.groq.com/keys",
+    )
+    if apiKeyInput:
+        os.environ["GROQ_API_KEY"] = apiKeyInput.strip()
+    else:
+        os.environ.pop("GROQ_API_KEY", None)
 
 
 if "frame" not in st.session_state:
@@ -167,8 +194,10 @@ if hasInput:
 
         if isRunning:
             with st.spinner("Analyzing..."):
+                t_start = time.perf_counter()
                 processedDF = backend.columnSelect(st.session_state.df, reqColumns)
                 selectedColumns = processedDF[reqColumns].copy()
+
 
                 if eventContext.strip():
                     selectedColumns["Event Context"] = eventContext.strip()
@@ -191,6 +220,9 @@ if hasInput:
                 st.session_state.summary = summary
 
                 st.session_state.status = "done"
+
+                t_end = time.perf_counter()
+                st.session_state["last_runtime"] = t_end - t_start
 
                 st.rerun()
 
@@ -242,6 +274,9 @@ if hasInput:
             m1.metric("Substantive Responses Analyzed", len(ResultBatch))
             m2.metric("Excluded (N/A & Duplicates)", excludedCount)
             m3.metric("Flagged for Human Review", reviewCount)
+
+            if "last_runtime" in st.session_state:
+                st.caption(f"Total Processing Time: {st.session_state['last_runtime']:.2f} seconds")
             
             fCol1, fCol2 = st.columns(2)
             with fCol1:
@@ -319,6 +354,7 @@ else:
     st.session_state.summary = None
     st.session_state.status = "idle"
     st.session_state.excludedCount = 0
+    st.session_state.last_runtime = 0
 
 
 #App run command: streamlit run ASFATES.py

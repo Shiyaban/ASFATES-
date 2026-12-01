@@ -1,3 +1,16 @@
-ASFATES_venv/
+# Secrets & API Keys
 .env
+
+# Bundled Runtime & Virtual Environments
+python/
+ASFATES_venv/
+venv/
+
+# Python Cache & Temp Runner Files
 __pycache__/
+*.py[cod]
+tempCodeRunnerFile.py
+
+# Editor Settings
+.vscode/
+*.lnk
